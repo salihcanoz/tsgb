@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="tr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Tosgaba</title>
+        <style>
+            .main {
+               display: inline-flex;
+               flex-direction: row;   
+               justify-content: space-around;    
+                background-color: #333;
+                height: 90vh;
+                min-width: 100%;
+                padding: 10px;    
+            }
+
+            .player {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;    
+            }
+
+            .player > button {
+                font-size: 4ch;
+                height: 15vh;
+                width: 15vh;
+                border-radius: 10vh;
+                background-color: #c0c0c0;    
+            }
+
+            .kale {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                background-color: #f5f5dc;
+            }
+
+            .toplam {
+                font-size: 2ch;
+                height: 15vh;
+                width: 15vh;
+                border-radius: 10vh;
+            }
+
+            .tosgaba {
+                background-color: red;
+                color:white;
+            }
+
+            .footer {    
+                display: flex;
+                justify-content: center;
+                color: white;
+                background-color: #333;
+                align-content: center;
+                font-size: 10px;
+                width: 100vw;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container main">
+            <div class="kale" id="sira-1">
+                <button id="toplam-1" class="toplam">0</button>
+                <button id="tosgaba-1" class="tosgaba">0</button>
+            </div>
+            <div class="player">
+                <button id="-1" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="-2" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="-3" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="-4" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="-5" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+            </div>
+            <div class="player">
+                <button id="1" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="2" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="3" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="4" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+                <button id="5" draggable="true" ondragstart="drag(event)" ondrop="drop(event)"></button>
+            </div>
+            <div class="kale" id="sira1">
+                <button id="toplam1" class="toplam">0</button>
+                <button id="tosgaba1" class="tosgaba">0</button>
+            </div>
+        </div>
+        <div class="footer">SC</div>
+        
+    </body>
+
+    <script>
+        class Cell {
+            constructor(id, open, sayi) {
+                this.id = id;
+                this.open = open;
+                this.sayi = sayi;
+            }
+        }
+
+        const Directions = { Prev: -1, Next: 1 }
+
+        let solKuyu = 15
+        let sagKuyu = 15
+
+        let solAcik = 5
+        let sagAcik = 5
+
+        let cells = []
+
+        let direction
+
+        let ids = [-1, 1]
+        let sira = ids[Math.floor(Math.random() * 2)]
+        let ilkSira = sira
+        updateSira()
+
+        dagit(true)
+
+        function updateSira(){
+            if (sira == -1) {
+                document.getElementById('sira-1').style.backgroundColor = 'green'
+                document.getElementById('sira1').style.backgroundColor = '#f5f5dc'
+            }
+            else {
+                document.getElementById('sira-1').style.backgroundColor = '#f5f5dc'
+                document.getElementById('sira1').style.backgroundColor = 'green'
+            }
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault()
+        }
+
+        function drag(ev) {
+            if (document.getElementById(ev.target.id).innerHTML === '') {
+                alert('Boş kaleden başlanmaz')
+                return
+            }
+            if ((sira < 0 && ev.target.id > 0) || (sira > 0 && ev.target.id < 0)) {
+                alert('Kendi kalenden başla')
+                return
+            }
+            ev.dataTransfer.setData("text", ev.target.id)
+        }
+
+        function drop(ev) {
+            ev.preventDefault()
+            if (canStart(ev)) {
+                var startCell = getCell(ev.dataTransfer.getData("text"))
+                var currentCell = getCell(ev.target.id)
+                start(startCell, currentCell)
+            }
+        }
+
+        function canStart(current) {
+            var startCell = current.dataTransfer.getData("text")
+            var currentCell = getCell(current.target.id)
+            return isBuur(currentCell, startCell)
+        }
+
+        async function start(startCell, currentCell) {
+            var eldekiTas = startCell.sayi    
+            startCell.sayi = 0
+            updateCell(startCell)
+
+            while (eldekiTas > 0) {                
+                currentCell.sayi += 1
+                updateCell(currentCell)
+                await sleep(650)
+                
+                eldekiTas--
+
+                if (eldekiTas > 0) {
+                    if (direction == Directions.Next) {
+                        currentCell = getNextCell(currentCell)
+                    }
+                    else {
+                        currentCell = getPrevCell(currentCell)
+                    }
+                }
+            }
+
+            if (currentCell.sayi > 1) {
+                if (direction == Directions.Next) {
+                    start(currentCell, getNextCell(currentCell))
+                }
+                else {
+                    start(currentCell, getPrevCell(currentCell))
+                }
+            }
+            else if(currentCell.sayi == 1){
+                var karsi = currentCell.karsi
+                if (sira == -1) {
+                    solKuyu += karsi.sayi
+                    document.getElementById('toplam-1').innerHTML = solKuyu
+                }
+                else {
+                    sagKuyu += karsi.sayi
+                    document.getElementById('toplam1').innerHTML = sagKuyu
+                }
+                karsi.sayi = 0
+                updateCell(karsi)
+                document.getElementById(karsi.id).style.transform = 'scale(0.01)'
+                setTimeout(() => {
+                    document.getElementById(karsi.id).style.transform = 'scale(1)'
+                          
+                }, 500)
+                turn()
+            }
+        }
+
+        const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay))
+
+        function turn(){
+            sira *= -1
+            if(sira == -1){
+                document.getElementById('sira-1').style.backgroundColor = 'green'
+                document.getElementById('sira1').style.backgroundColor = '#f5f5dc'
+            }
+            else{
+                document.getElementById('sira1').style.backgroundColor = 'green'
+                document.getElementById('sira-1').style.backgroundColor = '#f5f5dc'
+            }
+            kaledenTasCiksin()
+        }
+
+        function kaledenTasCiksin(){
+            var solKaleler = 0
+            var sagKaleler = 0
+            cells.forEach(cell => {
+                if(cell.id < 0){
+                    solKaleler += cell.sayi            
+                }
+                else {
+                    sagKaleler += cell.sayi
+                }
+            })
+
+            var stop
+            if(sira == -1 && solKaleler == 0){
+                sagKuyu += sagKaleler   
+                stop = true     
+            }
+            else if(sira == 1 && sagKaleler == 0){
+                solKuyu += solKaleler
+                stop = true
+            }
+
+            if (stop){
+                cells.forEach(cell => {
+                    cell.sayi = 0
+                    updateCell(cell)
+                })
+                alert("Kalenden taş çıksın")
+                dagit(false)
+            }
+        }
+
+        function updateCell(cell) {    
+            var el = document.getElementById(cell.id)
+            if (cell.sayi > 0) {
+                el.innerHTML = cell.sayi
+                setTimeout(() => {
+                    el.style.transform = 'scale(1)'        
+                }, 500)
+                el.style.transform = 'scale(1.1)'    
+            }
+            else {
+                el.innerHTML = ''
+            }
+        }
+
+        function getNextCell(cell) {
+            var nextCell = cell.next
+            while (!nextCell.open) {
+                nextCell = nextCell.next
+            }
+            return nextCell
+        }
+
+        function getPrevCell(cell) {
+            var prevCell = cell.prev
+            while (!prevCell.open) {
+                prevCell = prevCell.prev
+            }
+            return prevCell
+        }
+
+        function isBuur(currentCell, startCell) {
+            if (getNextCell(getCell(startCell)).id == currentCell.id) {
+                direction = Directions.Next
+                return true
+            }
+            if (getPrevCell(getCell(startCell)).id == currentCell.id) {
+                direction = Directions.Prev
+                return true
+            }
+            return false
+        }
+
+        function dagit(ilk) {
+            if(solKuyu == 0 || sagKuyu == 0){
+                alert("Oyun bitti!")
+                setTimeout(() => {location.reload()}, 2000)        
+            }
+            else{
+                if(!ilk){
+                    sira = ilkSira * (-1)
+                    ilkSira = sira
+                    updateSira()
+                }
+                solAcik = Math.ceil(solKuyu / 3)
+                for (i = -1; i > -6; i--) {
+                    var sayi = 0
+
+                    if (solKuyu > 0) {
+                        sayi = Math.min(3, solKuyu)
+                        solKuyu -= sayi
+                    }
+
+                    var cell = new Cell(i, sayi > 0, sayi)
+                    cells.push(cell)
+                    prev = cell
+                    if(!cell.open){
+                        var btn = document.getElementById('tosgaba-1')
+                        btn.innerHTML = Number(btn.innerHTML) + 1
+                    }
+                }
+                document.getElementById('toplam-1').innerHTML = solKuyu.toString()
+
+                sagAcik = Math.ceil(sagKuyu / 3)
+                for (i = 1; i < 6; i++) {
+                    var sayi = 0
+                    if (sagKuyu > 0) {
+                        sayi = Math.min(3, sagKuyu)
+                        sagKuyu -= sayi
+                    }
+
+                    var cell = new Cell(i, sayi > 0, sayi)
+                    cells.push(cell)
+                    prev = cell
+                    if(!cell.open){
+                        var btn = document.getElementById('tosgaba1')
+                        btn.innerHTML = Number(btn.innerHTML) + 1
+                    }
+                }
+                document.getElementById('toplam1').innerHTML = sagKuyu.toString()
+
+                updateDisplay()
+            }
+         }
+
+        function updateDisplay() {
+            cells.forEach(cell => {
+                var button = document.getElementById(cell.id)
+                if (cell.sayi > 0) {
+                    button.innerHTML = cell.sayi.toString()
+                    button.style.backgroundColor = '#ddd'
+                    button.setAttribute('ondragover', 'allowDrop(event)')
+                }
+                else {
+                    button.innerHTML = ''
+                    button.style.backgroundColor = 'red'
+                    button.removeAttribute('ondragover')
+                }
+                setPrev(cell)
+                setNext(cell)
+                setKarsi(cell)
+            })
+        }
+
+        function setPrev(cell) {
+            var id = cell.id
+            if (id < 0 && id > -5) {
+                cell.prev = getCell(id - 1)
+            }
+            else if (id == -5 || id == 1) {
+                cell.prev = getCell(-1 * id)
+            }
+            else if (id > 1) {
+                cell.prev = getCell(id - 1)
+            }
+        }
+
+        function setNext(cell) {
+            var id = cell.id
+            if (id < -1) {
+                cell.next = getCell(id + 1)
+            }
+            else if (id == -1 || id == 5) {
+                cell.next = getCell(-1 * id)
+            }
+            else if (id < 5) {
+                cell.next = getCell(id + 1)
+            }
+        }
+
+        function setKarsi(cell) {
+            cell.karsi = getCell(-1 * cell.id)
+        }
+
+        function getCell(id) {
+            var result = null
+            cells.forEach(cell => {
+                if (cell.id == id) {
+                    result = cell
+                }
+            })
+            return result
+        }
+    </script>
+</html>
